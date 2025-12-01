@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}命令行咖啡馆 - Linux命令学习游戏{% endblock %}</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+    
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- 加载屏幕 -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-content">
+            <div class="loading-coffee">☕</div>
+            <h2>命令行咖啡馆</h2>
+            <div class="loading-bar">
+                <div class="loading-progress" id="loadingProgress"></div>
+            </div>
+            <p>正在启动Linux命令学习系统...</p>
+        </div>
+    </div>
+
+    <!-- 主游戏界面 -->
+    <div class="game-container" id="gameContainer" style="display: none;">
+        <!-- 咖啡馆可视化场景 -->
+        <div class="cafe-scene">
+            <div class="scene-header">
+                <h2>命令行咖啡馆</h2>
+                <div class="game-stats">
+                    <div class="money-display">
+                        <span class="coin-icon">🪙</span>
+                        <span id="moneyDisplay">200</span>
+                    </div>
+                    <div class="level-display">
+                        <span id="levelDisplay">Lvl 1</span>
+                        <div class="xp-bar">
+                            <div class="xp-fill" id="xpFill" style="width: 0%"></div>
+                        </div>
+                        <span id="xpText">0/100</span>
+                    </div>
+                </div>
+                <div class="game-controls">
+                    <button class="pixel-btn small" onclick="showSettings()">⚙️</button>
+                    <button class="pixel-btn small" onclick="resetGame()">🔄</button>
+                </div>
+            </div>
+            
+            <!-- 咖啡馆布局 -->
+            <div class="cafe-layout" id="cafeLayout">
+                <div class="cafe-grid">
+                    <!-- 动态生成的咖啡馆区域 -->
+                    <div class="cafe-area" id="drinksArea" data-area="drinks">
+                        <div class="area-content">
+                            <div class="area-icon">☕</div>
+                            <div class="area-name">饮品区</div>
+                            <div class="area-status" id="drinksStatus">🔒 已锁定</div>
+                        </div>
+                    </div>
+                    
+                    <div class="cafe-area" id="recordsArea" data-area="records">
+                        <div class="area-content">
+                            <div class="area-icon">📋</div>
+                            <div class="area-name">记录区</div>
+                            <div class="area-status" id="recordsStatus">🔒 已锁定</div>
+                        </div>
+                    </div>
+                    
+                    <div class="cafe-area" id="staffArea" data-area="staff">
+                        <div class="area-content">
+                            <div class="area-icon">👨‍💼</div>
+                            <div class="area-name">员工区</div>
+                            <div class="area-status" id="staffStatus">🔒 已锁定</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 顾客队列 -->
+            <div class="customer-section">
+                <h3>当前顾客</h3>
+                <div class="customer-queue" id="customerQueue">
+                    <!-- 动态生成的顾客 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧面板区域 -->
+        <div class="right-panel">
+            <!-- 终端模拟器 -->
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-title">终端模拟器</div>
+                    <div class="terminal-controls">
+                        <span class="terminal-dot red"></span>
+                        <span class="terminal-dot yellow"></span>
+                        <span class="terminal-dot green"></span>
+                    </div>
+                </div>
+                <div class="terminal-output" id="terminalOutput">
+                    <div class="terminal-line">
+                        <span class="prompt">guest@cafe:~$</span>
+                        <span class="cursor" id="terminalCursor">|</span>
+                    </div>
+                </div>
+                <div class="terminal-input-container">
+                    <span class="prompt">guest@cafe:~$</span>
+                    <input type="text" id="terminalInput" class="terminal-input" 
+                           autocomplete="off" spellcheck="false" 
+                           placeholder="输入Linux命令...">
+                    <button class="execute-btn" id="executeBtn" onclick="executeCommand()">▶️</button>
+                </div>
+            </div>
+
+            <!-- 任务和帮助面板 -->
+            <div class="panel-container">
+                <div class="panel-tabs">
+                    <button class="tab-btn active" data-tab="tasks">任务</button>
+                    <button class="tab-btn" data-tab="help">帮助</button>
+                    <button class="tab-btn" data-tab="stats">统计</button>
+                </div>
+                
+                <!-- 任务面板 -->
+                <div class="panel-content active" id="tasksPanel">
+                    <div class="current-task">
+                        <h3>当前任务</h3>
+                        <div class="task-card" id="currentTaskCard">
+                            <div class="task-loading">正在加载任务...</div>
+                        </div>
+                    </div>
+                    <div class="task-queue">
+                        <h3>任务队列</h3>
+                        <div class="task-list" id="taskList">
+                            <!-- 动态生成的任务列表 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 帮助面板 -->
+                <div class="panel-content" id="helpPanel">
+                    <div class="help-section">
+                        <h3>基础命令</h3>
+                        <div class="command-list" id="basicCommands">
+                            <div class="command-item" onclick="showCommandHelp('pwd')">
+                                <code>pwd</code> - 显示当前目录
+                            </div>
+                            <div class="command-item" onclick="showCommandHelp('ls')">
+                                <code>ls</code> - 列出目录内容
+                            </div>
+                            <div class="command-item" onclick="showCommandHelp('cd')">
+                                <code>cd</code> - 切换目录
+                            </div>
+                            <div class="command-item" onclick="showCommandHelp('mkdir')">
+                                <code>mkdir</code> - 创建目录
+                            </div>
+                        </div>
+                    </div>
+                    <div class="help-section">
+                        <h3>文件操作</h3>
+                        <div class="command-list" id="fileCommands">
+                            <div class="command-item" onclick="showCommandHelp('touch')">
+                                <code>touch</code> - 创建文件
+                            </div>
+                            <div class="command-item" onclick="showCommandHelp('cat')">
+                                <code>cat</code> - 查看文件内容
+                            </div>
+                        </div>
+                    </div>
+                    <div class="command-help" id="commandHelp" style="display: none;">
+                        <h4 id="helpCommandTitle">命令帮助</h4>
+                        <pre id="helpCommandContent"></pre>
+                    </div>
+                </div>
+
+                <!-- 统计面板 -->
+                <div class="panel-content" id="statsPanel">
+                    <div class="stats-section">
+                        <h3>学习进度</h3>
+                        <div class="stat-item">
+                            <span class="stat-label">成功率</span>
+                            <span class="stat-value" id="successRate">0%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最佳连击</span>
+                            <span class="stat-value" id="bestStreak">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">当前连击</span>
+                            <span class="stat-value" id="currentStreak">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">总命令数</span>
+                            <span class="stat-value" id="totalCommands">0</span>
+                        </div>
+                    </div>
+                    <div class="stats-section">
+                        <h3>成就进度</h3>
+                        <div class="achievement-list" id="achievementList">
+                            <!-- 动态生成的成就列表 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知系统 -->
+    <div class="notification" id="notification" style="display: none;">
+        <div class="notification-content">
+            <div class="notification-icon" id="notificationIcon">✅</div>
+            <div class="notification-text">
+                <div class="notification-title" id="notificationTitle">通知</div>
+                <div class="notification-message" id="notificationMessage">操作完成</div>
+            </div>
+            <button class="notification-close" onclick="hideNotification()">×</button>
+        </div>
+    </div>
+
+    <!-- 成就弹窗 -->
+    <div class="achievement-modal" id="achievementModal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeAchievementModal()"></div>
+        <div class="modal-content">
+            <div class="achievement-icon">🏆</div>
+            <h3>成就解锁！</h3>
+            <p id="achievementText">恭喜你获得了新成就！</p>
+            <div class="achievement-reward">
+                <span>奖励: </span>
+                <span id="achievementReward">+100 金币</span>
+            </div>
+            <button class="pixel-btn" onclick="closeAchievementModal()">确定</button>
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div class="confirm-modal" id="confirmModal" style="display: none;">
+        <div class="modal-backdrop" onclick="closeConfirmModal()"></div>
+        <div class="modal-content">
+            <h3 id="confirmTitle">确认操作</h3>
+            <p id="confirmMessage">你确定要执行此操作吗？</p>
+            <div class="modal-actions">
+                <button class="pixel-btn" onclick="confirmAction()">确定</button>
+                <button class="pixel-btn secondary" onclick="closeConfirmModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/visualEffects.js') }}"></script>
+    
+    {% block scripts %}{% endblock %}
+
+    <script>
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 模拟加载进度
+            let progress = 0;
+            const loadingProgress = document.getElementById('loadingProgress');
+            
+            const loadInterval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress > 100) progress = 100;
+                
+                loadingProgress.style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(loadInterval);
+                    setTimeout(() => {
+                        document.getElementById('loadingScreen').style.display = 'none';
+                        document.getElementById('gameContainer').style.display = 'flex';
+                        initializeGame();
+                    }, 500);
+                }
+            }, 200);
+        });
+    </script>
+</body>
+</html>
